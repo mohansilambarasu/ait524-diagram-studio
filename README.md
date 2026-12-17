@@ -1,27 +1,64 @@
 # Diagram Studio · AIT 524
 
-Python 3.12, FastAPI, Pydantic and browser-native SVG. One service serves the UI and API. No student accounts. The browser saves one project per tab. JSON export includes the conversation and allows reopening. SVG and PNG are presentation exports. Loading a saved project sends the diagram to the local API for validation. Only drawing requests go to Groq. Browser dictation may use a separate speech service.
+**Type or dictate a database design and get the ERD/EERD in course notation.** The LLM draws only what the student states. It never designs, solves or grades.
 
-## Local setup
+**[Live demo](https://ait524-diagram-studio.vercel.app)** · Python · FastAPI · Pydantic · Groq LLM · JavaScript · SVG · Vercel
 
-Use a project virtual environment. The current Mac workspace already has one installed. On a new machine create .venv with python3 -m venv .venv and run .venv/bin/pip install -r requirements.txt. Copy .env.example to .env and configure the key privately. Never publish .env or database files.
+## The problem
 
-Run the app with `.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 5242` and open http://127.0.0.1:5242. Explore a sample diagram works without a key.
+Database students spend real time placing boxes and connectors. General AI tools remove that work by **designing the database for them**, which removes the learning. This tool automates the drawing and **leaves every design decision to the student**.
 
 ## How it works
 
-The AI reads every drawing message (`agent.PROMPT`). It can only answer with drawing operations and fixed reply codes, so it never writes its own sentences to the student. `agent.py` then checks each operation against the student's words: names, keys, cardinality, line style, labels and removals that were not typed are not drawn. Obvious role-play and "solve my assignment" messages are refused before reaching the model. If an answer breaks a check that a second try can fix, the model is asked once more.
+```mermaid
+flowchart LR
+    A[Text or speech] --> B[Intent filter] --> C[LLM: JSON operations] --> D[Grounding guardrails] --> E[SVG diagram]
+    D -- "fixable error, one retry" --> C
+```
 
-The client owns layout, display and undo. API endpoints are POST /api/chat and POST /api/import. A chat request carries the message, the diagram and any message still waiting for an answer. These checks are conservative and cannot guarantee fidelity or prevent all prompt manipulation.
+## AI engineering
 
-## Limits
+- **LLM as a translator, not an author:** free-form language becomes **structured JSON output** limited to six drawing operations.
+- **Grounding guardrails:** new names must appear in the student's words, and keys, cardinality, line styles and deletions apply **only when the message asks for them**, which limits **hallucinated details**.
+- **Prompt-injection and misuse defense:** obvious role-play and "solve my assignment" requests are **blocked before the model call**, and every reply is built from **fixed templates**.
+- **Bounded self-correction:** a rule violation is sent back to the model as feedback for **one retry**.
+- **Clarification over guessing:** ambiguous requests get a question, and the pending message is **carried into the next turn**.
+- **Context engineering:** the model receives a **compact view of the current canvas**, not the chat history.
+- **Reliability and cost control:** **model fallback** on rate limits, **daily and per-minute caps**, and output **token budgets** scaled to input length.
+- **Evaluation and observability:** offline guardrail tests, a **live-model evaluation suite**, and **structured logs** with no student text.
 
-MODEL_NAME lists models in order of preference; the next one is used when the first is rate limited. MAX_DAILY_CALLS (70) and MAX_PER_MINUTE (20) cap AI requests for the whole app; a retry counts as a request. SQLite keeps the counters in studio.db (set DATABASE_URL for PostgreSQL; on Vercel, private Blob slots are used). Logs record model, timing and outcome, never student text or diagrams.
+## Engineering decisions
 
-## Testing
+| Decision | Why | Trade-off |
+|---|---|---|
+| **LLM-first** over a rule-based parser | The parser passed its known cases but failed on real phrasing | Each drawing message costs a model call |
+| **Deterministic checks** after the model | A prompt alone cannot stop invented details | Sometimes skips a correct item |
+| **No agent framework or RAG** | One message maps to one set of operations | A broader assistant would need more |
+| **Custom SVG renderer** | Exact control of course notation | Simpler auto-layout |
+| **No accounts**, saved per browser tab | Little student data to protect | Export is needed to keep work |
 
-- `.venv/bin/python -m unittest` checks the guard rules. No AI calls.
-- `node browser.cjs` checks the page with stand-in AI replies, against a server on port 5242. No AI calls.
-- `.venv/bin/python evaluate.py` sends 27 real messages to the model (about 30 calls, several minutes). Pass case numbers to run a few.
+## Results
 
-cases.csv keeps the earlier 40 research scenarios for reference; no script reads it now.
+- **Iterated through** a form editor, a command grammar, a rules-first hybrid and the current **LLM-first design**.
+- **18/18** offline tests pass.
+- **22/26** on the first full live evaluation. The four failures were fixed and passed on rerun. The full suite has not been rerun on the final code.
+- **9/9** steps of a course sample diagram drawn correctly on the live site, at about **0.4 to 1.2 s** server time per message.
+
+## My role
+
+**User research** (seven ERD tools compared), **product design**, **LLM pipeline**, backend, frontend, **testing** and **deployment**, as research assistant work at George Mason University.
+
+## Run locally
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env   # add your Groq API key
+.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 5242
+```
+
+Open http://127.0.0.1:5242. Tests: `.venv/bin/python -m unittest` (no AI calls) and `.venv/bin/python evaluate.py` (live model).
+
+## Limitations
+
+No self-relationships, repeated relationships, weak entities or multivalued attributes. Guardrails are conservative and cannot guarantee correct interpretation. Messages and diagrams are sent to Groq, and browser dictation may use a separate speech service.

@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagram Studio · AIT 524</title><link rel="stylesheet" href="/style.css">
+<header><div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="11" height="8" rx="2"/><rect x="12" y="15" width="11" height="8" rx="2"/><path d="M7 11v8h5M14 7h5v8"/></svg></div><strong>Diagram Studio</strong><span class="course">AIT 524</span><i></i><input id="name" aria-label="Project name" maxlength="50" value="Untitled diagram"><span id="save">Workspace</span><div class="grow"></div><button id="fresh">New</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden><button class="primary" id="exportBtn">↓ &nbsp; Export</button></header>
+<main><aside><div class="row"><h2>Design chat</h2><button id="help">Examples ↗</button></div>
+<div id="mode">Guest workspace · Saved in this tab</div>
+<div id="thread" role="log"></div>
+<div id="feedback" role="status"></div>
+<div id="composer"><textarea id="input" maxlength="1600" aria-label="Message" placeholder="Describe a change…"></textarea><div class="row"><button id="voice">◉ Dictate</button><button id="cancel" hidden>Clear question</button><button id="send" class="primary">Send ↑</button></div></div>
+<small>Enter to send · Shift + Enter for a new line<br>AI requests share your instructions and diagram with Groq.</small></aside><section id="stage"><div class="pill" id="badge">○ &nbsp; Canvas</div><div class="float actions"><button id="undo" title="Undo">↶</button><button id="redo" title="Redo">↷</button><i></i><button id="arrange">Auto arrange</button></div>
+<div id="empty"><svg viewBox="0 0 210 125" width="220" fill="#fff" stroke="#779798" stroke-width="1.5"><path d="M82 38H108V87H133" stroke-dasharray="4 3" fill="none"/><rect x="8" y="9" width="75" height="66" rx="6"/><rect x="130" y="51" width="73" height="65" rx="6"/><path d="M8 28H83M130 70h73M26 28v47M148 70v46"/><path stroke="#9ec2bb" stroke-width="4" d="M17 19h35M34 41h38M34 53h23M139 61h31M156 82h34M156 94h18"/><circle cx="108" cy="61" r="5" fill="#137869"/></svg>
+<h1>What will you draw?</h1><p>Type or dictate a drawing instruction.<br>You decide what belongs in the diagram.</p><button id="example">Explore a sample diagram ↗</button></div>
+<svg id="canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="float zoom"><button id="minus">−</button><button id="level">100%</button><button id="plus">+</button><i></i><button id="fit">Fit</button></div><span id="count"></span></section></main>
+<dialog id="modal"><div class="row"><h2 id="title"></h2><button id="close">✕</button></div><div id="details"></div></dialog>
+<script type="module" src="/app.js"></script></html>

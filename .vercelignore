@@ -1,0 +1,15 @@
+.env*
+.venv/
+.tmp/
+*.db*
+__pycache__/
+*.md
+*.csv
+scenarios.json
+test_agent.py
+suite.py
+live.py
+offline.py
+report.py
+browser.cjs
+evaluate.py

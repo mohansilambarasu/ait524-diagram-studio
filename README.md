@@ -1,64 +1,91 @@
-# Diagram Studio · AIT 524
+<div align="center">
 
-**Type or dictate a database design and get the ERD/EERD in course notation.** The LLM draws only what the student states. It never designs, solves or grades.
+# Diagram Studio
 
-**[Live demo](https://ait524-diagram-studio.vercel.app)** · Python · FastAPI · Pydantic · Groq LLM · JavaScript · SVG · Vercel
+**Describe your database design. Get the ERD.**<br>
+The AI draws what you say. It never designs for you.
 
-## The problem
+### [Try the live demo →](https://ait524-diagram-studio.vercel.app)
 
-Database students spend real time placing boxes and connectors. General AI tools remove that work by **designing the database for them**, which removes the learning. This tool automates the drawing and **leaves every design decision to the student**.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white)
+![Groq](https://img.shields.io/badge/LLM-Groq-F55036)
+![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
+
+<img src="docs/screenshot.png" alt="Diagram Studio drawing a hospital EERD from chat instructions" width="900">
+
+</div>
+
+## Why
+
+Database students lose time placing boxes and connectors. General AI tools save that time by **doing the design**, which removes the learning. This automates **only the drawing**.
 
 ## How it works
 
 ```mermaid
-flowchart LR
-    A[Text or speech] --> B[Intent filter] --> C[LLM: JSON operations] --> D[Grounding guardrails] --> E[SVG diagram]
-    D -- "fixable error, one retry" --> C
+flowchart TD
+    A([Type or dictate]) --> B{Asking for answers<br/>or role-play?}
+    B -->|Yes| R[Fixed refusal<br/>no model call]
+    B -->|No| C[LLM turns words into<br/>JSON drawing operations]
+    C --> D{Guardrails:<br/>did the student say it?}
+    D -->|Yes| E([Diagram updates])
+    D -->|Unclear| F[Asks a question]
+    D -->|No| G[Left out, with the reason]
+    D -.->|Fixable mistake: one retry| C
+
+    classDef ai fill:#e0f2ef,stroke:#137869,color:#0b3b34
+    classDef check fill:#fff4d6,stroke:#b7791f,color:#4a2f05
+    classDef stop fill:#fde8e8,stroke:#c53030,color:#5b1111
+    class C ai
+    class B,D check
+    class R,G stop
 ```
 
-## AI engineering
+## Making the LLM reliable
 
-- **LLM as a translator, not an author:** free-form language becomes **structured JSON output** limited to six drawing operations.
-- **Grounding guardrails:** new names must appear in the student's words, and keys, cardinality, line styles and deletions apply **only when the message asks for them**, which limits **hallucinated details**.
-- **Prompt-injection and misuse defense:** obvious role-play and "solve my assignment" requests are **blocked before the model call**, and every reply is built from **fixed templates**.
-- **Bounded self-correction:** a rule violation is sent back to the model as feedback for **one retry**.
-- **Clarification over guessing:** ambiguous requests get a question, and the pending message is **carried into the next turn**.
-- **Context engineering:** the model receives a **compact view of the current canvas**, not the chat history.
-- **Reliability and cost control:** **model fallback** on rate limits, **daily and per-minute caps**, and output **token budgets** scaled to input length.
-- **Evaluation and observability:** offline guardrail tests, a **live-model evaluation suite**, and **structured logs** with no student text.
+| Technique | What it does |
+|---|---|
+| **Structured output** | The model can only return six drawing operations as JSON |
+| **Grounding guardrails** | New names must be in the student's words. Keys, cardinality and deletions apply only when asked for |
+| **Misuse defense** | Obvious role-play and "solve my assignment" requests never reach the model |
+| **Fixed replies** | The student never reads free-form model text |
+| **Bounded self-correction** | A rule violation goes back to the model for one retry |
+| **Context engineering** | The model sees a compact view of the canvas, not the chat history |
+| **Fallback and cost control** | Backup model on rate limits, request caps, token budgets |
+| **Evaluation and observability** | Offline tests, live-model evals, logs without student text |
 
 ## Engineering decisions
 
-| Decision | Why | Trade-off |
-|---|---|---|
-| **LLM-first** over a rule-based parser | The parser passed its known cases but failed on real phrasing | Each drawing message costs a model call |
-| **Deterministic checks** after the model | A prompt alone cannot stop invented details | Sometimes skips a correct item |
-| **No agent framework or RAG** | One message maps to one set of operations | A broader assistant would need more |
-| **Custom SVG renderer** | Exact control of course notation | Simpler auto-layout |
-| **No accounts**, saved per browser tab | Little student data to protect | Export is needed to keep work |
+| Chose | Over | Because | Cost |
+|---|---|---|---|
+| **LLM first** | Rule-based parser | The parser failed on real phrasing | A model call per drawing message |
+| **Checks in code** | Prompt instructions alone | Prompts cannot stop invented details | Sometimes skips a correct item |
+| **Single model call** | Agent framework or RAG | One message maps to one set of operations | Narrow scope |
+| **Own SVG renderer** | Diagram library | Exact course notation | Simpler auto-layout |
 
 ## Results
 
-- **Iterated through** a form editor, a command grammar, a rules-first hybrid and the current **LLM-first design**.
-- **18/18** offline tests pass.
-- **22/26** on the first full live evaluation. The four failures were fixed and passed on rerun. The full suite has not been rerun on the final code.
-- **9/9** steps of a course sample diagram drawn correctly on the live site, at about **0.4 to 1.2 s** server time per message.
+| Check | Result |
+|---|---|
+| Offline guardrail tests | **18 / 18** pass |
+| First full live-model evaluation | **22 / 26**. The four failures passed on rerun; no full rerun on the final code |
+| Course sample on the live site | **9 / 9** steps drawn correctly |
+| Server time per message | **0.4 – 1.2 s** |
 
-## My role
-
-**User research** (seven ERD tools compared), **product design**, **LLM pipeline**, backend, frontend, **testing** and **deployment**, as research assistant work at George Mason University.
-
-## Run locally
+## Run it
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env   # add your Groq API key
-.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 5242
+.venv/bin/python -m uvicorn main:app --port 5242
 ```
 
-Open http://127.0.0.1:5242. Tests: `.venv/bin/python -m unittest` (no AI calls) and `.venv/bin/python evaluate.py` (live model).
+Open http://127.0.0.1:5242. Test with `.venv/bin/python -m unittest` (no AI calls) or `.venv/bin/python evaluate.py` (live model).
 
-## Limitations
+## Scope
 
-No self-relationships, repeated relationships, weak entities or multivalued attributes. Guardrails are conservative and cannot guarantee correct interpretation. Messages and diagrams are sent to Groq, and browser dictation may use a separate speech service.
+**My role:** user research (seven ERD tools compared), product design, LLM pipeline, full-stack build, testing and deployment, as research assistant work at George Mason University.
+
+**Not supported yet:** self-relationships, repeated relationships, weak entities, multivalued attributes. Messages and diagrams are sent to Groq, and dictation may use your browser's speech service.
